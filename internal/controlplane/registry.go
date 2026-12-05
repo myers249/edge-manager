@@ -1,11 +1,11 @@
 package controlplane
 
 import (
+	"errors"
+	"maps"
+	"slices"
 	"sync"
 	"time"
-	"errors"
-	"slices"
-	"maps"
 )
 
 var (
@@ -14,7 +14,7 @@ var (
 )
 
 type Registry struct {
-	mu sync.RWMutex
+	mu    sync.RWMutex
 	nodes map[string]Node
 }
 
@@ -23,8 +23,6 @@ func NewRegistry() *Registry {
 		nodes: make(map[string]Node),
 	}
 }
-
-
 
 func (r *Registry) Get(id string) (Node, error) {
 	r.mu.RLock()
@@ -37,7 +35,6 @@ func (r *Registry) Get(id string) (Node, error) {
 
 	return node, nil
 }
-
 
 func (r *Registry) Register(node Node) error {
 	if node.ID == "" {
@@ -56,7 +53,7 @@ func (r *Registry) UpdateHeartbeat(id string) error {
 	defer r.mu.Unlock()
 	node, ok := r.nodes[id]
 	if !ok {
-		return ErrUnknownID 
+		return ErrUnknownID
 	}
 	node.LastHeartbeat = time.Now()
 	if node.Status != NodeDisconnected {
@@ -71,7 +68,7 @@ func (r *Registry) MarkUnreachable(id string) error {
 	defer r.mu.Unlock()
 	node, ok := r.nodes[id]
 	if !ok {
-		return ErrUnknownID 
+		return ErrUnknownID
 	}
 	node.Status = NodeUnreachable
 	r.nodes[id] = node
@@ -83,7 +80,7 @@ func (r *Registry) MarkDisconnected(id string) error {
 	defer r.mu.Unlock()
 	node, ok := r.nodes[id]
 	if !ok {
-		return ErrUnknownID 
+		return ErrUnknownID
 	}
 	node.Status = NodeDisconnected
 	r.nodes[id] = node
@@ -94,4 +91,18 @@ func (r *Registry) GetAll() []Node {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return slices.Collect(maps.Values(r.nodes))
+}
+
+func (r *Registry) MarkUnreachableIfStale(id string, cutoff time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	node, ok := r.nodes[id]
+	if !ok {
+		return ErrUnknownID
+	}
+	if node.Status == NodeOnline && node.LastHeartbeat.Before(cutoff) {
+		node.Status = NodeUnreachable
+		r.nodes[id] = node
+	}
+	return nil
 }

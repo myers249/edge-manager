@@ -1,8 +1,8 @@
 package controlplane
 
 import (
-	"net/http"
 	"encoding/json"
+	"net/http"
 )
 
 type Server struct {
@@ -55,7 +55,7 @@ func (s *Server) updateHeartbeat(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (s*Server) markDisconnected(w http.ResponseWriter, r *http.Request) {
+func (s *Server) markDisconnected(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	err := s.registry.MarkDisconnected(id)
 	if err != nil {
@@ -75,4 +75,3 @@ func (s *Server) routes() {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mux.ServeHTTP(w, r)
 }
-
