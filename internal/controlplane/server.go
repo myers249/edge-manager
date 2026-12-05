@@ -34,8 +34,42 @@ func (s *Server) registerNode(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (s *Server) getNode(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	node, err := s.registry.Get(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(node)
+}
+
+func (s *Server) updateHeartbeat(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	err := s.registry.UpdateHeartbeat(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func (s*Server) markDisconnected(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	err := s.registry.MarkDisconnected(id)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
 func (s *Server) routes() {
 	s.mux.HandleFunc("POST /nodes/register", s.registerNode)
+	s.mux.HandleFunc("GET /nodes/{id}", s.getNode)
+	s.mux.HandleFunc("POST /nodes/{id}/heartbeat", s.updateHeartbeat)
+	s.mux.HandleFunc("POST /nodes/{id}/disconnect", s.markDisconnected)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

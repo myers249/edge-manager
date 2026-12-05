@@ -4,6 +4,8 @@ import (
 	"sync"
 	"time"
 	"errors"
+	"slices"
+	"maps"
 )
 
 var (
@@ -57,7 +59,9 @@ func (r *Registry) UpdateHeartbeat(id string) error {
 		return ErrUnknownID 
 	}
 	node.LastHeartbeat = time.Now()
-	node.Status = NodeOnline
+	if node.Status != NodeDisconnected {
+		node.Status = NodeOnline
+	}
 	r.nodes[id] = node
 	return nil
 }
@@ -72,4 +76,22 @@ func (r *Registry) MarkUnreachable(id string) error {
 	node.Status = NodeUnreachable
 	r.nodes[id] = node
 	return nil
+}
+
+func (r *Registry) MarkDisconnected(id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	node, ok := r.nodes[id]
+	if !ok {
+		return ErrUnknownID 
+	}
+	node.Status = NodeDisconnected
+	r.nodes[id] = node
+	return nil
+}
+
+func (r *Registry) GetAll() []Node {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return slices.Collect(maps.Values(r.nodes))
 }

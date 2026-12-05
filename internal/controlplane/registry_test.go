@@ -3,6 +3,9 @@ package controlplane
 import (
 	"time"
 	"testing"
+	"slices"
+	"strconv"
+	"cmp"
 )
 
 func TestRegister(t *testing.T) {
@@ -20,11 +23,11 @@ func TestRegister(t *testing.T) {
 	}
 	err := r.Register(node)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	node, err = r.Get(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	if node.Status != NodeOnline {
 		t.Errorf("Node not marked online")
@@ -66,7 +69,7 @@ func TestGetUnknowable(t *testing.T) {
 	}
 	err := r.Register(node)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	_, err = r.Get("node-2")
 	if err != ErrUnknownID {
@@ -89,19 +92,19 @@ func TestUpdateHeartBeat(t *testing.T) {
 	}
 	err := r.Register(node)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	err = r.MarkUnreachable(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	err = r.UpdateHeartbeat(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	node, err = r.Get(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	if node.Status != NodeOnline {
 		t.Errorf("Status not set to online")
@@ -125,17 +128,61 @@ func TestMarkUnreachable(t *testing.T) {
 	}
 	err := r.Register(node)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	err = r.MarkUnreachable(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	node, err = r.Get(node.ID)
 	if err != nil {
-		t.Fatal(err.Error())
+		t.Fatal(err)
 	}
 	if node.Status != NodeUnreachable {
 		t.Errorf("Node not marked unreachable")
 	}
+}
+
+func TestGetAll(t *testing.T) {
+	r := NewRegistry()
+	arr := make([]Node, 10)
+	for i := range 10 {
+		node := Node{
+			ID:           "node-" + strconv.Itoa(i),
+			Hostname:     "host",
+			OS:           "OS",
+			Architecture: "Arch",
+			CPUCores:      8,
+			MemoryBytes:   1024,
+			LastHeartbeat: time.Now(),
+			Status:        NodeOnline,
+		}
+		err := r.Register(node)
+		if err != nil {
+			t.Fatal(err)
+		}
+		arr[i], err = r.Get(node.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	byID := func(x, y Node) int {
+		return cmp.Compare(x.ID, y.ID)
+	}
+	slices.SortFunc(arr, byID)
+	returnedArr := r.GetAll()
+	slices.SortFunc(returnedArr, byID)
+	if !slices.Equal(arr, returnedArr) {
+		t.Errorf("Incorrect Node array returned")
+	}
+}
+
+func TestGetAllEmpty(t *testing.T) {
+    r := NewRegistry()
+    nodes := r.GetAll()
+
+    if len(nodes) != 0 {
+        t.Errorf("expected empty slice, got %d nodes", len(nodes))
+    }
 }
