@@ -5,7 +5,6 @@ import (
 	"context"
 	"edge-manager/internal/controlplane"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -39,7 +38,7 @@ func registerAgentWithRetry(ctx context.Context, client *http.Client, address st
 					return nil
 				}
 			case <-ctx.Done():
-				return ctx.Error()
+				return ctx.Err()
 			}
 		}
 	} else {
