@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"edge-manager/internal/controlplane"
 	"encoding/json"
 	"fmt"
@@ -42,6 +43,46 @@ func registerAgent(client *http.Client, address string, info *AgentInfo) error {
 			return fmt.Errorf("Registration failed Error: %w", err)
 		}
 		return fmt.Errorf("Registration failed Response: %s", responseBody)
+	}
+	return nil
+}
+
+func updateHeartbeat(ctx context.Context, client *http.Client, address string, id string) error {
+	req, err := http.NewRequestWithContext(ctx, "POST", address+"/nodes/"+id+"/heartbeat", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		responseBody, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return fmt.Errorf("Heartbeat failed Error: %w", err)
+		}
+		return fmt.Errorf("Heartbeat failed Response: %s", responseBody)
+	}
+	return nil
+}
+
+func disconnectNode(ctx context.Context, client *http.Client, address string, id string) error {
+	req, err := http.NewRequestWithContext(ctx, "POST", address+"/nodes/"+id+"/disconnect", nil)
+	if err != nil {
+		return err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		responseBody, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return fmt.Errorf("Disconnection failed Error: %w", err)
+		}
+		return fmt.Errorf("Disconnect failed Response: %s", responseBody)
 	}
 	return nil
 }
