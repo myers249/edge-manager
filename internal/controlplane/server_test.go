@@ -13,21 +13,19 @@ import (
 func TestRegisterNode(t *testing.T) {
 	r := NewRegistry()
 	s := NewServer(r)
-	node := Node{
-		ID:            "node-1",
-		Hostname:      "host",
-		OS:            "OS",
-		Architecture:  "Arch",
-		CPUCores:      8,
-		MemoryBytes:   1024,
-		LastHeartbeat: time.Now(),
-		Status:        NodeDisconnected,
+	node := RegisterNodeRequest{
+		ID:           "node-1",
+		Hostname:     "host",
+		OS:           "OS",
+		Architecture: "Arch",
+		CPUCores:     8,
+		MemoryBytes:  1024,
 	}
-	json, err := json.Marshal(node)
+	body, err := json.Marshal(node)
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest("POST", "/nodes/register", bytes.NewReader(json))
+	req := httptest.NewRequest("POST", "/nodes/register", bytes.NewReader(body))
 	rec := httptest.NewRecorder()
 
 	s.ServeHTTP(rec, req)
@@ -57,28 +55,24 @@ func TestRegisterNode(t *testing.T) {
 }
 
 type fakeNode struct {
-	IDx           string
-	Hostname      string
-	OS            string
-	Architecture  string
-	CPUCores      int
-	MemoryBytes   uint64
-	LastHeartbeat time.Time
-	Status        NodeStatus
+	IDx          string
+	Hostname     string
+	OS           string
+	Architecture string
+	CPUCores     int
+	MemoryBytes  uint64
 }
 
 func TestInvalidJSON(t *testing.T) {
 	r := NewRegistry()
 	s := NewServer(r)
 	node := fakeNode{
-		IDx:           "node-1",
-		Hostname:      "host",
-		OS:            "OS",
-		Architecture:  "Arch",
-		CPUCores:      8,
-		MemoryBytes:   1024,
-		LastHeartbeat: time.Now(),
-		Status:        NodeDisconnected,
+		IDx:          "node-1",
+		Hostname:     "host",
+		OS:           "OS",
+		Architecture: "Arch",
+		CPUCores:     8,
+		MemoryBytes:  1024,
 	}
 	body, err := json.Marshal(node)
 	if err != nil {
@@ -111,15 +105,13 @@ func TestInvalidJSON(t *testing.T) {
 func TestEmptyNodeID(t *testing.T) {
 	r := NewRegistry()
 	s := NewServer(r)
-	node := Node{
-		ID:            "",
-		Hostname:      "host",
-		OS:            "OS",
-		Architecture:  "Arch",
-		CPUCores:      8,
-		MemoryBytes:   1024,
-		LastHeartbeat: time.Now(),
-		Status:        NodeDisconnected,
+	node := RegisterNodeRequest{
+		ID:           "",
+		Hostname:     "host",
+		OS:           "OS",
+		Architecture: "Arch",
+		CPUCores:     8,
+		MemoryBytes:  1024,
 	}
 	body, err := json.Marshal(node)
 	if err != nil {
@@ -141,21 +133,19 @@ func TestEmptyNodeID(t *testing.T) {
 func TestWrongHTTPMethod(t *testing.T) {
 	r := NewRegistry()
 	s := NewServer(r)
-	node := Node{
-		ID:            "node-1",
-		Hostname:      "host",
-		OS:            "OS",
-		Architecture:  "Arch",
-		CPUCores:      8,
-		MemoryBytes:   1024,
-		LastHeartbeat: time.Now(),
-		Status:        NodeDisconnected,
+	node := RegisterNodeRequest{
+		ID:           "node-1",
+		Hostname:     "host",
+		OS:           "OS",
+		Architecture: "Arch",
+		CPUCores:     8,
+		MemoryBytes:  1024,
 	}
-	json, err := json.Marshal(node)
+	body, err := json.Marshal(node)
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest("PUT", "/nodes/register", bytes.NewReader(json))
+	req := httptest.NewRequest("PUT", "/nodes/register", bytes.NewReader(body))
 	rec := httptest.NewRecorder()
 
 	s.ServeHTTP(rec, req)

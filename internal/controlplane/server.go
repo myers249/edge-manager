@@ -10,6 +10,15 @@ type Server struct {
 	mux      *http.ServeMux
 }
 
+type RegisterNodeRequest struct {
+	ID           string `json:"id"`
+	Hostname     string `json:"hostname"`
+	OS           string `json:"os"`
+	Architecture string `json:"architecture"`
+	CPUCores     int    `json:"cpu_cores"`
+	MemoryBytes  uint64 `json:"memory_bytes"`
+}
+
 func NewServer(registry *Registry) *Server {
 	s := &Server{
 		registry: registry,
@@ -20,11 +29,19 @@ func NewServer(registry *Registry) *Server {
 }
 
 func (s *Server) registerNode(w http.ResponseWriter, r *http.Request) {
-	var node Node
-	err := json.NewDecoder(r.Body).Decode(&node)
+	var nodeRequest RegisterNodeRequest
+	err := json.NewDecoder(r.Body).Decode(&nodeRequest)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	node := Node{
+		ID:           nodeRequest.ID,
+		Hostname:     nodeRequest.Hostname,
+		OS:           nodeRequest.OS,
+		Architecture: nodeRequest.Architecture,
+		CPUCores:     nodeRequest.CPUCores,
+		MemoryBytes:  nodeRequest.MemoryBytes,
 	}
 	err = s.registry.Register(node)
 	if err != nil {
