@@ -1,7 +1,9 @@
 package controlplane
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -82,11 +84,28 @@ func (s *Server) markDisconnected(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (s *Server) getAll(w http.ResponseWriter, r *http.Request) {
+	nodes := s.registry.GetAll()
+	var buf bytes.Buffer
+	err := json.NewEncoder(&buf).Encode(nodes)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, err = w.Write(buf.Bytes())
+	if err != nil {
+		fmt.Printf("Header write error in Server.getAll %v", err)
+	}
+}
+
 func (s *Server) routes() {
 	s.mux.HandleFunc("POST /nodes/register", s.registerNode)
 	s.mux.HandleFunc("GET /nodes/{id}", s.getNode)
 	s.mux.HandleFunc("POST /nodes/{id}/heartbeat", s.updateHeartbeat)
 	s.mux.HandleFunc("POST /nodes/{id}/disconnect", s.markDisconnected)
+	s.mux.HandleFunc("GET /nodes", s.getAll)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

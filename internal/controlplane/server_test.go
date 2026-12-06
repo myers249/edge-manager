@@ -184,11 +184,11 @@ func TestGetNode(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
 	}
 
 	if resp.Header.Get("Content-Type") != "application/json" {
-		t.Errorf("expected application/json, got %q", resp.Header.Get("Content-Type"))
+		t.Errorf("Expected application/json, got %q", resp.Header.Get("Content-Type"))
 	}
 
 	var returnedNode Node
@@ -221,7 +221,7 @@ func TestGetUnkownNode(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
 	}
 }
 
@@ -257,7 +257,7 @@ func TestUpdateHeartbeat(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
 	}
 	updated_node, err := s.registry.Get(node.ID)
 	if err != nil {
@@ -280,7 +280,7 @@ func TestUpdateHeartbeatUnknownNode(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
-		t.Fatalf("expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
 	}
 }
 
@@ -310,7 +310,7 @@ func TestMarkDisconnected(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
 	}
 	updated_node, err := s.registry.Get(node.ID)
 	if err != nil {
@@ -332,7 +332,7 @@ func TestMarkDisconnectedUnknownNode(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
-		t.Errorf("expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
+		t.Errorf("Expected status %d, got %d", http.StatusNotFound, resp.StatusCode)
 	}
 }
 func TestHeartbeatAfterDisconnect(t *testing.T) {
@@ -361,7 +361,7 @@ func TestHeartbeatAfterDisconnect(t *testing.T) {
 	resp := rec.Result()
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected status %d, got %d", http.StatusOK, resp.StatusCode)
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
 	}
 
 	updated_node, err := s.registry.Get(node.ID)
@@ -387,5 +387,81 @@ func TestHeartbeatAfterDisconnect(t *testing.T) {
 	}
 	if updated_node.Status != NodeDisconnected {
 		t.Errorf("Node not disconnected")
+	}
+}
+
+func TestGetAllServerRequest(t *testing.T) {
+	r := NewRegistry()
+	s := NewServer(r)
+	node1 := Node{
+		ID:            "node-1",
+		Hostname:      "host",
+		OS:            "OS",
+		Architecture:  "Arch",
+		CPUCores:      8,
+		MemoryBytes:   1024,
+		LastHeartbeat: time.Now(),
+		Status:        NodeDisconnected,
+	}
+	node2 := Node{
+		ID:            "node-2",
+		Hostname:      "host",
+		OS:            "OS",
+		Architecture:  "Arch",
+		CPUCores:      8,
+		MemoryBytes:   1024,
+		LastHeartbeat: time.Now(),
+		Status:        NodeDisconnected,
+	}
+	err := s.registry.Register(node1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = s.registry.Register(node2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/nodes", nil)
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, req)
+
+	resp := rec.Result()
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
+	}
+	nodes := []Node{}
+	err = json.NewDecoder(resp.Body).Decode(&nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) > 2 ||
+		(node1.ID != nodes[0].ID && node1.ID != nodes[1].ID) ||
+		(node2.ID != nodes[0].ID && node2.ID != nodes[1].ID) {
+		t.Errorf("Both nodes not present")
+	}
+}
+
+func TestGetAllEmptyServer(t *testing.T) {
+	r := NewRegistry()
+	s := NewServer(r)
+	req := httptest.NewRequest("GET", "/nodes", nil)
+	rec := httptest.NewRecorder()
+
+	s.ServeHTTP(rec, req)
+
+	resp := rec.Result()
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Expected status %d, got %d", http.StatusOK, resp.StatusCode)
+	}
+	nodes := []Node{}
+	err := json.NewDecoder(resp.Body).Decode(&nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(nodes) != 0 {
+		t.Errorf("Expected empty json array")
 	}
 }

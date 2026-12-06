@@ -28,8 +28,12 @@ func collectInformation() (*AgentInfo, error) {
 	if err != nil {
 		return nil, err
 	}
+	id, err := loadOrCreateNodeID()
+	if err != nil {
+		return nil, err
+	}
 	return &AgentInfo{
-		ID:           uuid.New(),
+		ID:           id,
 		Hostname:     name,
 		OS:           runtime.GOOS,
 		Architecture: runtime.GOARCH,

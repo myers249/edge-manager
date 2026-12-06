@@ -5,9 +5,11 @@ import (
 	"context"
 	"edge-manager/internal/controlplane"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 func newNodeRequest(info *AgentInfo) *controlplane.RegisterNodeRequest {
@@ -21,16 +23,41 @@ func newNodeRequest(info *AgentInfo) *controlplane.RegisterNodeRequest {
 	}
 }
 
-func registerAgent(client *http.Client, address string, info *AgentInfo) error {
+func registerAgentWithRetry(ctx context.Context, client *http.Client, address string, info *AgentInfo) error {
+	err := registerAgent(ctx, client, address, info)
+	if err != nil {
+		fmt.Println(err)
+		ticker := time.NewTicker(5 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				err := registerAgent(ctx, client, address, info)
+				if err != nil {
+					fmt.Println(err)
+				} else {
+					return nil
+				}
+			case <-ctx.Done():
+				return ctx.Error()
+			}
+		}
+	} else {
+		return nil
+	}
+}
+
+func registerAgent(ctx context.Context, client *http.Client, address string, info *AgentInfo) error {
 	nodeRequest := newNodeRequest(info)
 	requestBody, err := json.Marshal(nodeRequest)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest("POST", address+"/nodes/register", bytes.NewReader(requestBody))
+	req, err := http.NewRequestWithContext(ctx, "POST", address+"/nodes/register", bytes.NewReader(requestBody))
 	if err != nil {
 		return err
 	}
+
 	req.Header.Set("Content-type", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
